@@ -49,3 +49,4 @@
 .trainingDiagram button{min-width:45px}
 .trainingDiagram button[aria-pressed=true]{background:#e2ebff;border-color:#6a91ef;color:#1645b8}
 @media(max-width:640px){#saved{display:none}#training{font-size:12px}.toolPanel{max-width:min(240px,calc(100% - 16px))}.brand{display:none}}
+#windowsDownload{display:block;text-align:center;margin-top:8px;font-size:12px}

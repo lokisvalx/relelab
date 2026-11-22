@@ -758,7 +758,7 @@ $('import').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
  try{if(file.size>3000000)throw Error();const next=validate(JSON.parse(await file.text()));if(!next)throw Error();replace(next);}
- catch{modal('Файл схемы не открыт','<p>Выберите корректный JSON-файл, скачанный из РелеЛаб.</p>');}
+ catch{modal('Файл схемы не открыт','<p>Выберите корректный файл схемы РелеЛаб (.json или .relelab).</p>');}
 };
 new ResizeObserver(render).observe(surface);
 initEducation();
