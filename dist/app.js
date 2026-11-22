@@ -134,6 +134,8 @@ function render(){
  const scale=Number(sheet.getAttribute('width'))/width;
  $('sheetLabels').style.width=sheet.getAttribute('width')+'px';
  $('sheetLabels').style.setProperty('--split',boundary*scale+'px');
+ $('splitHandle').setAttribute('aria-valuenow',boundary);
+ $('splitHandle').setAttribute('aria-valuemax',Math.min(100000,Math.floor((width-90)/10)*10));
  const voltage=doc.mains??230;
  $('mains').value=voltage;
  $('mainsReadout').textContent=voltage+' В';
@@ -154,12 +156,14 @@ function render(){
   const fill=c.type==='lamp'&&active?'<circle r="15" fill="#ffdf6d"/>':'';
   const terminal=c.type==='junction'&&!pending&&mode==='select'?'':pts.map(([x,y,label],i)=>{
    const pin=key([c.id,i]);const selectedPin=pending&&key(pending)===pin;
+   const probe=probes.findIndex(ep=>key(ep)===pin);
    const pinName=!sources.includes(c.type)&&label!==''?txt(x+(x<0?-7:7),y+(y<0?4:-5),label,9,x<0?'end':'start'):'';
-   return '<circle class="terminal'+(selectedPin?' pending':'')+'" data-pin="'+i+'" cx="'+x+'" cy="'+y+'" r="'+(c.type==='junction'?5:3)+'"/>'+pinName;
+   return '<circle class="terminal'+(selectedPin?' pending':'')+(probe>=0?' probe'+probe:'')+'" data-pin="'+i+'" cx="'+x+'" cy="'+y+'" r="'+(c.type==='junction'?5:3)+'"/>'+pinName;
   }).join('');
   return '<g class="component" data-part="'+c.id+'" transform="translate('+c.x+' '+c.y+')" style="color:'+color+'"><g transform="rotate('+c.r+')">'+box+' rx="5" fill="'+(picked?'#e9f0ff':'transparent')+'" stroke="'+(picked?'#8cadff':'none')+'" opacity=".86"/>'+fill+'<g class="symbol">'+symbol(c,active,closed)+'</g>'+terminal+'</g>'+(!sources.includes(c.type)&&c.type!=='junction'?txt(c.r%180===0?wide+4:35,4,c.name,13,'start'):'')+'</g>';
  }).join('')+'<g id="placement" pointer-events="none"></g>'+(pending&&cursor?'<path d="'+plain(route(point(pending),cursor,bends))+'" fill="none" stroke="#2457db" stroke-width="1.4" stroke-dasharray="5 4" pointer-events="none"/>':'')+(move?.box?'<rect x="'+move.box.x+'" y="'+move.box.y+'" width="'+move.box.w+'" height="'+move.box.h+'" fill="#2457db22" stroke="#2457db" pointer-events="none"/>':'');
  renderPlacement();
+ refreshTools();
  if(document.activeElement!==$('title'))$('title').value=doc.title;
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
  $('run').classList.toggle('running',running);
@@ -183,7 +187,7 @@ function potential(c,i){
  return 'AC '+(c.type==='ac'?c.phase:ports(c)[i][2]);
 }
 function electrical(outputs){
- const parent=new Map(), active=new Set(), closed=new Set(), wire=new Map(), nets=new Map();
+ const parent=new Map(), active=new Set(), closed=new Set(), wire=new Map(), nets=new Map(), idleMains=new Set();
  function root(k){while(parent.get(k)!==k){parent.set(k,parent.get(parent.get(k)));k=parent.get(k);}return k;}
  function join(a,b){parent.set(root(a),root(b));}
  const p=(c,i)=>key([c.id,i]);
@@ -208,13 +212,19 @@ function electrical(outputs){
   for(let i=0;i<(multipole.includes(t)?c.poles:1);i++)join(p(c,i*2),p(c,i*2+1));
  }
  for(const c of doc.parts.filter(c=>sources.includes(c.type)))ports(c).forEach((_,i)=>{
-  if(c.type!=='dc'&&(doc.mains??230)===0)return;
   const r=root(p(c,i));
+  if(c.type!=='dc'&&(doc.mains??230)===0){idleMains.add(r);return;}
   if(!nets.has(r))nets.set(r,new Set());
   nets.get(r).add(potential(c,i));
  });
  const conflicts=[...nets.values()].filter(n=>n.size>1);
  const read=(c,i)=>{const n=nets.get(root(p(c,i)));return n?.size===1?[...n][0]:null;};
+ const terminalState=endpoint=>{
+  const terminal=key(endpoint);
+  if(!parent.has(terminal))return null;
+  const net=root(terminal);
+  return {net,potentials:[...(nets.get(net)??[])],idleAC:idleMains.has(net)};
+ };
  for(const w of doc.wires){
   const n=nets.get(root(key(w.a)));
   if(n?.size>1)wire.set(w.id,'fault');
@@ -237,7 +247,7 @@ function electrical(outputs){
   if(power)powered.set(c.id,{signal});
   if(power&&(!['timer','pulse'].includes(c.type)||outputs.has(tag(c))))active.add(c.id);
  }
- return {active,closed,wire,powered,voltages,fault:conflicts.map(n=>[...n].map(v=>v.replace(/^AC /,'')).join(' ↔ ')).join(' · ')};
+ return {active,closed,wire,powered,voltages,terminalState,fault:conflicts.map(n=>[...n].map(v=>v.replace(/^AC /,'')).join(' ↔ ')).join(' · ')};
 }
 function compatible(a,b){
  if(!a||!b||a===b)return false;
@@ -245,7 +255,7 @@ function compatible(a,b){
  return a.startsWith('DC ')&&b.startsWith('DC ')&&a.slice(0,-2)===b.slice(0,-2);
 }
 let relayOutputs=new Set(), lastVisual='';
-function compute(now){
+function compute(now,quiet=false){
  const seen=new Set();
  let outputs=relayOutputs, state;
  for(let i=0;i<48;i++){
@@ -277,9 +287,12 @@ function compute(now){
   outputs=next;
   if(i===47)state.unstable=true;
  }
+ if(quiet)return state;
+ if(running)logChanges(model,state,now);
  model=state;
  const visual=JSON.stringify([[...state.active],[...state.closed],[...state.wire],state.fault,state.unstable,[...state.voltages]]);
  if(visual!==lastVisual){lastVisual=visual;render();refreshDeviceStatus();}
+ else if(mode==='meter')refreshMeter();
  const ring=!state.fault&&doc.parts.some(c=>c.type==='bell'&&state.active.has(c.id));
  bell(ring);
 }
@@ -298,11 +311,14 @@ function run(){
  try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch{}
  running=true;pending=null;bends=[];adding=null;lastVisual='';relayOutputs=new Set();
  runtime=new Map(doc.parts.map(c=>[c.id,{manual:!!c.initial}]));
- setMode('select');compute(performance.now());
+ journalStart=performance.now();
+ addEvent('Симуляция запущена',journalStart);
+ setMode('select');compute(journalStart);
  timerHandle=setInterval(()=>compute(performance.now()),40);
 }
 function stop(){
  if(!running)return;
+ addEvent('Симуляция остановлена',performance.now());
  running=false;clearInterval(timerHandle);model=null;bell(false);render();properties();
 }
 function operate(pressed){
@@ -310,8 +326,10 @@ function operate(pressed){
  for(const id of selected){
   const c=get(id), rt=runtime.get(id);
   if(!c||!rt||!manual.includes(c.type))continue;
+  const prior=rt.manual;
   if(momentary.includes(c.type))rt.manual=pressed;
   else if(pressed)rt.manual=!rt.manual;
+  if(prior!==rt.manual&&c.type!=='thermal')addEvent(c.name+' · '+(momentary.includes(c.type)||buttonTypes.includes(c.type)?(rt.manual?'нажата':'отпущена'):(rt.manual?'положение 1':'положение 0')),performance.now());
  }
  compute(performance.now());
 }
@@ -322,7 +340,8 @@ function coords(e){
 const gridPoint=p=>p.map(n=>Math.max(20,snap(n)));
 function setMode(value){
  mode=value;pending=null;bends=[];adding=null;
- ['select','wire','node'].forEach(id=>$(id).classList.toggle('chosen',id===value));
+ if(value!=='meter')probes=[];
+ ['select','wire','node','meter'].forEach(id=>$(id).classList.toggle('chosen',id===value));
  render();
 }
 function settings(c, prefix){
@@ -593,13 +612,13 @@ sheet.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
  sheet.focus({preventScroll:true});
  const at=coords(e);
- if(e.target.dataset.divider&&!adding&&!pending&&mode==='select'&&!running){
-  dividerDrag={start:at[0],value:doc.divider??400,limit:sheet.viewBox.baseVal.width-90,moved:false};
-  sheet.setPointerCapture(e.pointerId);
+ if(e.target.dataset.divider&&!adding&&!pending&&mode==='select'){
+  beginDivider(e,sheet);
   return;
  }
  const part=e.target.closest('[data-part]')?.dataset.part,w=e.target.closest('[data-wire]')?.dataset.wire;
  const pin=e.target.dataset.pin;
+ if(mode==='meter'){if(part&&pin!==undefined)probePin([part,+pin]);return;}
  if(adding){place(adding,at);return;}
  if(!running&&pin!==undefined){tap([part,+pin]);return;}
  if(!running&&(mode==='wire'||mode==='node'||pending)){
@@ -626,14 +645,7 @@ sheet.addEventListener('pointerdown',e=>{
 sheet.addEventListener('pointermove',e=>{
  if(!move&&!pending&&!adding&&!dividerDrag)return;
  const at=coords(e);cursor=gridPoint(at);
- if(dividerDrag){
-  const value=Math.max(90,Math.min(Math.floor(dividerDrag.limit/10)*10,100000,snap(dividerDrag.value+at[0]-dividerDrag.start)));
-  if(value!==(doc.divider??400)){
-   if(!dividerDrag.moved){checkpoint();dividerDrag.moved=true;}
-   doc.divider=value;render();
-  }
-  return;
- }
+ if(dividerDrag){dragDivider(e);return;}
  if(adding){renderPlacement();return;}
  if(move){
   const [x,y]=move.start,dx=at[0]-x,dy=at[1]-y;
@@ -652,7 +664,7 @@ sheet.addEventListener('pointermove',e=>{
  render();
 });
 function finishMove(){
- if(dividerDrag){if(dividerDrag.moved)save();dividerDrag=null;}
+ finishDivider();
  if(!move)return;
  if(move.dragged)save();
  move=null;render();properties();
@@ -669,7 +681,7 @@ function remove(){
  checkpoint();doc.parts=doc.parts.filter(c=>!selected.has(c.id));doc.wires=doc.wires.filter(w=>!selected.has(w.id)&&!selected.has(w.a[0])&&!selected.has(w.b[0]));
  selected.clear();setMode('select');commit();
 }
-const boardKey=e=>!dialog.open&&!e.target.closest?.('input, select, textarea, button, summary');
+const boardKey=e=>!dialog.open&&!photoViewer.open&&!e.target.closest?.('input, select, textarea, button, summary');
 let spaceHeld=false;
 window.addEventListener('keydown',e=>{
  if(!boardKey(e))return;
@@ -685,7 +697,12 @@ window.addEventListener('keydown',e=>{
 function release(){
  if(!spaceHeld)return;
  spaceHeld=false;
- for(const c of doc.parts)if(momentary.includes(c.type)&&runtime.has(c.id))runtime.get(c.id).manual=false;
+ for(const c of doc.parts){
+  const rt=runtime.get(c.id);
+  if(!momentary.includes(c.type)||!rt?.manual)continue;
+  rt.manual=false;
+  if(running)addEvent(c.name+' · отпущена',performance.now());
+ }
  if(running)compute(performance.now());
 }
 window.addEventListener('keyup',e=>{if(e.code==='Space')release();});
@@ -695,6 +712,7 @@ function replace(next){
 }
 function validate(raw){
  if(!raw||typeof raw.title!=='string'||!Array.isArray(raw.parts)||!Array.isArray(raw.wires)||raw.parts.length>1500||raw.wires.length>4000)return null;
+ if(raw.training!==undefined&&!Object.hasOwn(diagnostic,raw.training))return null;
  if(raw.mains!==undefined&&(!Number.isInteger(raw.mains)||raw.mains<0||raw.mains>300))return null;
  if(raw.divider!==undefined&&(!Number.isFinite(raw.divider)||raw.divider<90||raw.divider>100000))return null;
  const usable=n=>Number.isFinite(n)&&Math.abs(n)<=100000;
@@ -716,13 +734,13 @@ function validate(raw){
 sheet.onpointerleave=()=>{if(adding){cursor=null;renderPlacement();}};
 $('mains').addEventListener('input',()=>{
  doc.mains=Number($('mains').value);save();
- if(running)compute(performance.now());
+ if(running){addEvent('Сеть · '+doc.mains+' В',performance.now(),'mains');compute(performance.now());}
  render();
 });
 $('title').onchange=()=>{checkpoint();doc.title=$('title').value.trim()||'Без названия';commit();};
 $('new').onclick=()=>modal('Новая схема','<p>Начать с пустого листа?</p>','Создать',()=>replace({title:'Без названия',parts:[],wires:[]}));
 $('example').onclick=()=>modal('Пуск двигателя','<p>Открыть учебную схему с автоматом, контактором, кнопками «Пуск» и «Стоп» и цепью самоподхвата?</p>','Открыть',()=>replace(example()));
-$('help').onclick=()=>modal('Как работать со схемой','<p>Выберите компонент справа, задайте параметры и щёлкните по листу. Перетащите пунктирную границу, чтобы изменить ширину частей листа. Для соединения щёлкайте по выводам. Щелчок по листу задаёт изгиб, щелчок по проводу создаёт узел.</p><p>Выделяйте рамкой или с Shift. R поворачивает, Delete удаляет, Ctrl+Z отменяет правку. Для проверки примера запустите симуляцию, выделите SB2 и нажмите Пробел. Выделите SB1 и нажмите Пробел для остановки двигателя.</p><p>Зелёный показывает подключение к потенциалу источника, красный — соединение несовместимых потенциалов. Симулятор использует дискретную модель. Ползунок задаёт общее фазное напряжение AC. Реле напряжения измеряет AC между A1 и A2 и сразу переключает одноимённые контакты по уставкам. Для испытания теплового реле включите одноимённый контакт 95–96 в цепь катушки контактора. Пробел на тепловом реле вызывает срабатывание и сброс. Ток и нагрев не рассчитываются. В режиме запуска по S вход замыкают на потенциал A1, снятие сигнала сбрасывает цикл.</p><p><a target="_blank" rel="noopener" href="https://meganorm.ru/Data2/1/4294849/4294849486.htm">ГОСТ 2.755-87</a> · <a target="_blank" rel="noopener" href="https://www.elec.ru/files/2008/05/12/gost_2_756-76.pdf">ГОСТ 2.756-76</a> · <a target="_blank" rel="noopener" href="https://kgeu.ru/upload/iblock/0f9/23karukb04ytf709vdnbsutzythx3z97/MU-k-kursovoy-rabote_PAS-_Gilfanov.pdf">Таблица УГО КГЭУ</a> · <a target="_blank" rel="noopener" href="https://dn.ru/storage/certificates/ekf/rele/rele-pasport-rt-10.pdf">Паспорт EKF RT-10</a></p>');
+$('help').onclick=()=>modal('Как работать со схемой','<p>Выберите компонент справа, задайте параметры и щёлкните по листу. Перетащите пунктир на листе или ручку между заголовками, чтобы изменить ширину частей листа. Для соединения щёлкайте по выводам. Щелчок по листу задаёт изгиб, щелчок по проводу создаёт узел.</p><p>Выделяйте рамкой или с Shift. R поворачивает, Delete удаляет, Ctrl+Z отменяет правку. В «Практикуме» доступны задания, прогнозы и упражнения по клеммам. В режиме «Мультиметр» нажмите на два вывода, чтобы измерить напряжение. «Журнал» показывает переключения и состояния нагрузки.</p><p>Для проверки примера запустите симуляцию, выделите SB2 и нажмите Пробел. Выделите SB1 и нажмите Пробел для остановки двигателя.</p><p>Зелёный показывает подключение к потенциалу источника, красный — соединение несовместимых потенциалов. Симулятор использует дискретную модель. Ползунок задаёт общее фазное напряжение AC. Реле напряжения измеряет AC между A1 и A2 и сразу переключает одноимённые контакты по уставкам. Для испытания теплового реле включите одноимённый контакт 95–96 в цепь катушки контактора. Пробел на тепловом реле вызывает срабатывание и сброс. Ток и нагрев не рассчитываются. В режиме запуска по S вход замыкают на потенциал A1, снятие сигнала сбрасывает цикл.</p><p><a target="_blank" rel="noopener" href="https://meganorm.ru/Data2/1/4294849/4294849486.htm">ГОСТ 2.755-87</a> · <a target="_blank" rel="noopener" href="https://www.elec.ru/files/2008/05/12/gost_2_756-76.pdf">ГОСТ 2.756-76</a> · <a target="_blank" rel="noopener" href="https://kgeu.ru/upload/iblock/0f9/23karukb04ytf709vdnbsutzythx3z97/MU-k-kursovoy-rabote_PAS-_Gilfanov.pdf">Таблица УГО КГЭУ</a> · <a target="_blank" rel="noopener" href="https://dn.ru/storage/certificates/ekf/rele/rele-pasport-rt-10.pdf">Паспорт EKF RT-10</a></p>');
 $('run').onclick=()=>{run();$('run').blur();properties();};
 $('undo').onclick=()=>restore(undo,redo);
 $('redo').onclick=()=>restore(redo,undo);
@@ -743,4 +761,5 @@ $('file').onchange=async e=>{
  catch{modal('Файл схемы не открыт','<p>Выберите корректный JSON-файл, скачанный из РелеЛаб.</p>');}
 };
 new ResizeObserver(render).observe(surface);
+initEducation();
 catalog();render();
