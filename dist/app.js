@@ -397,6 +397,7 @@ function split(id,at){
 }
 sheet.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
+ sheet.focus({preventScroll:true});
  const at=coords(e), part=e.target.closest('[data-part]')?.dataset.part,w=e.target.closest('[data-wire]')?.dataset.wire;
  const pin=e.target.dataset.pin;
  if(adding){place(adding,at);return;}
@@ -460,7 +461,7 @@ function remove(){
 const boardKey=e=>!dialog.open&&!e.target.closest?.('input, select, textarea, button, summary');
 let spaceHeld=false;
 window.addEventListener('keydown',e=>{
- if(!boardKey(e)&&!(e.code==='Space'&&e.target.closest?.('button')&&sheet.contains(e.target)))return;
+ if(!boardKey(e))return;
  if(e.code==='Space'&&running&&selected.size){
   e.preventDefault();if(!e.repeat){spaceHeld=true;operate(true);}return;
  }
@@ -501,7 +502,7 @@ function validate(raw){
 $('title').onchange=()=>{checkpoint();doc.title=$('title').value.trim()||'Без названия';commit();};
 $('new').onclick=()=>modal('Новая схема','<p>Начать с пустого листа?</p>','Создать',()=>replace({title:'Без названия',parts:[],wires:[]}));
 $('example').onclick=()=>modal('Пуск двигателя','<p>Открыть учебную схему с автоматом, контактором, кнопками «Пуск» и «Стоп» и цепью самоподхвата?</p>','Открыть',()=>replace(example()));
-$('help').onclick=()=>modal('Как работать со схемой','<p>Выберите компонент справа, задайте параметры и щёлкните по листу. Для соединения щёлкайте по выводам. Щелчок по листу задаёт изгиб, щелчок по проводу создаёт узел.</p><p>Выделяйте рамкой или с Shift. R поворачивает, Delete удаляет, Ctrl+Z отменяет правку. Для проверки примера запустите симуляцию, выделите SB2 и нажмите Пробел. Выделите SB1 и нажмите Пробел для остановки двигателя.</p><p>Зелёный показывает подключение к потенциалу источника, красный — соединение несовместимых потенциалов. Симулятор использует дискретную модель. Уставки напряжения служат маркировкой, токи и время расцепления не рассчитываются. В режиме запуска по S вход замыкают на потенциал A1, снятие сигнала сбрасывает цикл.</p><p><a target="_blank" rel="noopener" href="https://meganorm.ru/Data2/1/4294849/4294849486.htm">ГОСТ 2.755-87</a> · <a target="_blank" rel="noopener" href="https://www.elec.ru/files/2008/05/12/gost_2_756-76.pdf">ГОСТ 2.756-76</a> · <a target="_blank" rel="noopener" href="https://cchgeu.ru/upload/iblock/1d4/2yfm2080w3sru5k7zdf36pmmdtxfx4rj/MU_-SR_APPch2.pdf">Таблица УГО ВГТУ</a> · <a target="_blank" rel="noopener" href="https://ekfgroup.com/ru/catalog/rele-vremeni">Реле времени EKF</a></p>');
+$('help').onclick=()=>modal('Как работать со схемой','<p>Выберите компонент справа, задайте параметры и щёлкните по листу. Для соединения щёлкайте по выводам. Щелчок по листу задаёт изгиб, щелчок по проводу создаёт узел.</p><p>Выделяйте рамкой или с Shift. R поворачивает, Delete удаляет, Ctrl+Z отменяет правку. Для проверки примера запустите симуляцию, выделите SB2 и нажмите Пробел. Выделите SB1 и нажмите Пробел для остановки двигателя.</p><p>Зелёный показывает подключение к потенциалу источника, красный — соединение несовместимых потенциалов. Симулятор использует дискретную модель. Уставки напряжения служат маркировкой, токи и время расцепления не рассчитываются. В режиме запуска по S вход замыкают на потенциал A1, снятие сигнала сбрасывает цикл.</p><p><a target="_blank" rel="noopener" href="https://meganorm.ru/Data2/1/4294849/4294849486.htm">ГОСТ 2.755-87</a> · <a target="_blank" rel="noopener" href="https://www.elec.ru/files/2008/05/12/gost_2_756-76.pdf">ГОСТ 2.756-76</a> · <a target="_blank" rel="noopener" href="https://kgeu.ru/upload/iblock/0f9/23karukb04ytf709vdnbsutzythx3z97/MU-k-kursovoy-rabote_PAS-_Gilfanov.pdf">Таблица УГО КГЭУ</a> · <a target="_blank" rel="noopener" href="https://dn.ru/storage/certificates/ekf/rele/rele-pasport-rt-10.pdf">Паспорт EKF RT-10</a></p>');
 $('run').onclick=()=>{run();$('run').blur();properties();};
 $('undo').onclick=()=>restore(undo,redo);
 $('redo').onclick=()=>restore(redo,undo);
