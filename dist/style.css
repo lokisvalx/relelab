@@ -17,3 +17,9 @@
 .devicePhoto img{width:72px;height:65px;object-fit:contain;background:#fff;border:1px solid #e3e8f0;border-radius:7px}
 .devicePhoto figcaption{line-height:1.45}
 @media(max-width:560px){.mainsControl{padding:6px}.mainsControl>div{font-size:11px;align-items:start}.mainsControl small{font-size:10px}}
+.photoThumb{padding:0;line-height:0;border:0;background:transparent;flex-shrink:0;cursor:zoom-in}
+.photoThumb:hover,.photoThumb:focus-visible{outline:2px solid #8cadff;outline-offset:2px}
+.photoHover{position:fixed;inset:auto;margin:0;padding:6px;border:1px solid #ccd8ec;border-radius:10px;background:#fff;box-shadow:0 8px 25px #14284f38;pointer-events:none}
+.devicePhoto .photoHover img{display:block;width:min(240px,calc(100vw - 34px));height:min(220px,calc(100dvh - 44px));border:0}
+#photoViewer{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+#fullPhoto{display:block;margin:12px auto 0;width:100%;height:min(440px,65dvh);object-fit:contain}

@@ -468,8 +468,55 @@ function devicePhoto(c){
  if(!photo)return '';
  const [name,url,file]=photo;
  const attribution=type==='motor'?'<br>KishanMalaviyaatCHETAK ELECTRICALS · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>':'';
- return '<figure class="devicePhoto"><img src="photos/'+file+'" alt="'+esc(name)+'"><figcaption>Пример реального аппарата<br><a target="_blank" rel="noopener" href="'+url+'">'+esc(name)+'</a>'+attribution+'</figcaption></figure>';
+ const image='<img src="photos/'+file+'" alt="'+esc(name)+'">';
+ return '<figure class="devicePhoto"><button type="button" class="photoThumb" aria-label="Увеличить фото '+esc(name)+'" aria-haspopup="dialog">'+image+'</button><div class="photoHover" popover="manual" aria-hidden="true">'+image+'</div><figcaption>Пример реального аппарата<br><a target="_blank" rel="noopener" href="'+url+'">'+esc(name)+'</a>'+attribution+'</figcaption></figure>';
 }
+const photoViewer=$('photoViewer');
+function showPhotoPreview(button){
+ if(photoViewer.open||!matchMedia('(hover: hover)').matches)return;
+ const preview=button.nextElementSibling;
+ if(typeof preview.showPopover!=='function'||preview.matches(':popover-open'))return;
+ preview.showPopover();
+ const rect=button.getBoundingClientRect();
+ const {offsetWidth:width,offsetHeight:height}=preview;
+ const gap=10;
+ let x=rect.right+gap;
+ if(x+width+gap>innerWidth)x=rect.left-width-gap;
+ let y=rect.top;
+ if(x<gap){
+  x=Math.min(rect.left,innerWidth-width-gap);
+  y=rect.top-height-gap;
+  if(y<gap)y=rect.bottom+gap;
+ }
+ preview.style.left=Math.max(gap,x)+'px';
+ preview.style.top=Math.max(gap,Math.min(y,innerHeight-height-gap))+'px';
+}
+function hidePhotoPreview(button){
+ const preview=button?.nextElementSibling;
+ if(typeof preview?.hidePopover==='function'&&preview.matches(':popover-open'))preview.hidePopover();
+}
+for(const container of [$('props'),$('dialogBody')]){
+ container.addEventListener('pointerover',e=>{
+  const button=e.target.closest('.photoThumb');
+  if(button&&e.pointerType!=='touch'&&!button.contains(e.relatedTarget))showPhotoPreview(button);
+ });
+ container.addEventListener('pointerout',e=>{
+  const button=e.target.closest('.photoThumb');
+  if(button&&!button.contains(e.relatedTarget))hidePhotoPreview(button);
+ });
+ container.addEventListener('click',e=>{
+  const button=e.target.closest('.photoThumb');
+  if(!button)return;
+  hidePhotoPreview(button);
+  const image=button.querySelector('img');
+  $('photoTitle').textContent=image.alt;
+  $('fullPhoto').alt=image.alt;
+  $('fullPhoto').src=image.src;
+  photoViewer.showModal();
+ });
+}
+dialog.addEventListener('close',()=>hidePhotoPreview($('dialogBody').querySelector('.photoThumb')));
+photoViewer.addEventListener('click',e=>{if(e.target===photoViewer)photoViewer.close();});
 function restClosed(c){
  if(c.type==='latchNc')return !c.initial;
  return normallyClosed.includes(c.type)||(['breaker','switch','latchNo'].includes(c.type)&&c.initial);
@@ -490,7 +537,7 @@ function properties(){
  if(panel.hidden)return;
  panel.innerHTML='<strong>'+kinds[c.type].label+' · '+esc(c.name)+'</strong> <button id="hideProps" title="Скрыть свойства">×</button>'+(running?(manual.includes(c.type)?' <button id="operate">'+(c.type==='thermal'?'Тест / отключить':'Нажать')+'</button>':''):settings(c,'prop-'))+(running&&['voltage','thermal'].includes(c.type)?'<div id="deviceStatus"></div>':'')+devicePhoto(c);
  refreshDeviceStatus();
- $('hideProps').onclick=()=>{panel.hidden=true;};
+ $('hideProps').onclick=()=>{hidePhotoPreview(panel.querySelector('.photoThumb'));panel.hidden=true;};
  if(running&&$('operate')){
   const b=$('operate');b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);operate(true);};
   b.onpointerup=b.onpointercancel=()=>operate(false);
