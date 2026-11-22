@@ -50,3 +50,7 @@
 .trainingDiagram button[aria-pressed=true]{background:#e2ebff;border-color:#6a91ef;color:#1645b8}
 @media(max-width:640px){#saved{display:none}#training{font-size:12px}.toolPanel{max-width:min(240px,calc(100% - 16px))}.brand{display:none}}
 #windowsDownload{display:block;text-align:center;margin-top:8px;font-size:12px}
+.faculty{display:flex;align-items:center;gap:8px;flex-shrink:0;padding-left:12px;border-left:1px solid var(--line);color:#165b84;font-weight:650;font-size:11px;line-height:1.2}
+.faculty img{display:block;width:38px;height:38px;flex-shrink:0}
+@media(max-width:1170px){.faculty span{display:none}}
+@media(max-width:850px){.faculty{padding-left:0;border-left:0}.faculty img{width:30px;height:30px}}

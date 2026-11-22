@@ -10,10 +10,10 @@ InstallDir "$LOCALAPPDATA\Programs\ReleLab"
 InstallDirRegKey HKCU "Software\ReleLab" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.0.1.0"
 VIAddVersionKey /LANG=1049 "ProductName" "РелеЛаб"
 VIAddVersionKey /LANG=1049 "FileDescription" "Установщик РелеЛаб для Windows"
-VIAddVersionKey /LANG=1049 "FileVersion" "1.0.0"
+VIAddVersionKey /LANG=1049 "FileVersion" "1.0.1"
 VIAddVersionKey /LANG=1049 "LegalCopyright" "РелеЛаб"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\ReleLab.exe"
@@ -83,7 +83,7 @@ Section
  CreateShortCut "$SMPROGRAMS\РелеЛаб\РелеЛаб.lnk" "$INSTDIR\ReleLab.exe"
  WriteRegStr HKCU "Software\ReleLab" "InstallDir" "$INSTDIR"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "DisplayName" "РелеЛаб"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "DisplayVersion" "1.0.0"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "DisplayVersion" "1.0.1"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "DisplayIcon" "$INSTDIR\ReleLab.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "NoModify" 1

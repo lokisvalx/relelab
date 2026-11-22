@@ -6,7 +6,7 @@ build_root="$(mktemp -d)"
 trap 'rm -rf "$build_root"' EXIT
 cp "$source_root"/{main.go,fileio.go,go.mod,go.sum,installer.nsi,THIRD-PARTY.txt} "$build_root/"
 mkdir -p "$build_root/web"
-cp "$site_root"/dist/{index.html,style.css,app.js,edu.js} "$build_root/web/"
+cp "$site_root"/dist/{index.html,style.css,app.js,edu.js,faculty-emblem.svg} "$build_root/web/"
 cp -R "$site_root/dist/photos" "$build_root/web/"
 cp "$source_root/windows.js" "$build_root/web/"
 cd "$build_root"
