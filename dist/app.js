@@ -796,8 +796,25 @@ $('redo').onclick=()=>restore(redo,undo);
 $('rotate').onclick=rotate;
 $('remove').onclick=remove;
 for(const id of ['select','wire','node'])$(id).onclick=()=>{if(!running||id==='select')setMode(id);$(id).blur();};
-$('minus').onclick=()=>{zoom=Math.max(.35,zoom/1.2);render();};
-$('plus').onclick=()=>{zoom=Math.min(3,zoom*1.2);render();};
+function changeZoom(factor, event){
+ const next=Math.min(3,Math.max(.35,zoom*factor));
+ if(next===zoom)return;
+ const anchor=event?new DOMPoint(...coords(event)):null;
+ zoom=next;render();
+ if(anchor){
+  const after=anchor.matrixTransform(sheet.getScreenCTM());
+  surface.scrollLeft+=after.x-event.clientX;
+  surface.scrollTop+=after.y-event.clientY;
+ }
+}
+surface.addEventListener('wheel',event=>{
+ if(!event.deltaY)return;
+ event.preventDefault();
+ const pixels=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?surface.clientHeight:1);
+ changeZoom(Math.pow(1.2,-Math.max(-1,Math.min(1,pixels/100))),event);
+},{passive:false});
+$('minus').onclick=()=>changeZoom(1/1.2);
+$('plus').onclick=()=>changeZoom(1.2);
 $('fit').onclick=()=>{zoom=1;autoFit=true;surface.scrollTo(0,0);render();};
 $('export').onclick=()=>{
  const url=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));
