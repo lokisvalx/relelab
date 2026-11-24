@@ -27,7 +27,18 @@ const snap = n => Math.round(n/10)*10;
 const span = n => Array.from({length:n},(_,i)=>(i-(n-1)/2)*40);
 const lookalikes = {А:'A',В:'B',Е:'E',К:'K',М:'M',Н:'H',О:'O',Р:'P',С:'C',Т:'T',У:'Y',Х:'X',І:'I'};
 const tag = c => c.name.trim().toUpperCase().replace(/[АВЕКМНОРСТУХІ]/g, letter=>lookalikes[letter]);
-function ports(c) {
+function ports(c){
+ const pins=localPorts(c);
+ if(c.r===90&&pins.length%2===0&&pins.every(p=>/^\d+$/.test(String(p[2]))))
+  return pins.map(([x,y,label])=>[x,-y,label]);
+ return pins;
+}
+function terminalLabel(c,x,y,label,i){
+ if(label===''||sources.includes(c.type))return '';
+ const left=i%2===0;
+ return '<g pointer-events="none" transform="translate('+x+' '+y+') rotate('+(-c.r)+')">'+txt(left?-5:5,-5,label,10,left?'end':'start')+'</g>';
+}
+function localPorts(c) {
  const t=c.type;
  if(t==='junction') return [[0,0,'']];
  if(t==='ac') return [[0,20,c.phase]];
@@ -158,7 +169,7 @@ function render(){
   const terminal=c.type==='junction'&&!pending&&mode==='select'?'':pts.map(([x,y,label],i)=>{
    const pin=key([c.id,i]);const selectedPin=pending&&key(pending)===pin;
    const probe=probes.findIndex(ep=>key(ep)===pin);
-   const pinName=!sources.includes(c.type)&&label!==''?txt(x+(x<0?-7:7),y+(y<0?4:-5),label,9,x<0?'end':'start'):'';
+   const pinName=terminalLabel(c,x,y,label,i);
    return '<circle class="terminal'+(selectedPin?' pending':'')+(probe>=0?' probe'+probe:'')+'" data-pin="'+i+'" cx="'+x+'" cy="'+y+'" r="'+(c.type==='junction'?5:3)+'"/>'+pinName;
   }).join('');
   return '<g class="component'+(model?.reversed.has(c.id)?' reversed':'')+'" data-part="'+c.id+'" transform="translate('+c.x+' '+c.y+')" style="color:'+color+'"><g transform="rotate('+c.r+')">'+box+' rx="5" fill="'+(picked?'#e9f0ff':'transparent')+'" stroke="'+(picked?'#8cadff':'none')+'" opacity=".86"/>'+fill+'<g class="symbol">'+symbol(c,active,closed)+'</g>'+terminal+'</g>'+(!sources.includes(c.type)&&c.type!=='junction'?txt(c.r%180===0?wide+4:35,4,c.name,13,'start'):'')+'</g>';
@@ -180,7 +191,7 @@ function renderPlacement(){
  const [x,y]=cursor;
  const terminals=ports(adding);
  const labelX=adding.r%180===0?Math.max(26,...terminals.map(pin=>Math.abs(pin[0])+13)):40;
- const pins=terminals.map(([px,py])=>'<circle class="terminal" cx="'+px+'" cy="'+py+'" r="3"/>').join('');
+ const pins=terminals.map(([px,py,label],i)=>'<circle class="terminal" cx="'+px+'" cy="'+py+'" r="3"/><g>'+terminalLabel(adding,px,py,label,i)+'</g>').join('');
  overlay.innerHTML='<g class="placementPreview" transform="translate('+x+' '+y+')"><g transform="rotate('+adding.r+')"><g class="symbol">'+symbol(adding,false,restClosed(adding))+'</g>'+pins+'</g>'+txt(labelX,4,adding.name,12,'start')+'</g>';
 }
 function potential(c,i){
@@ -397,6 +408,7 @@ function modal(title,body,action,callback){
 dialog.querySelector('form').addEventListener('submit',e=>{
  if(e.submitter?.value==='ok'&&dialogCallback?.()===false)e.preventDefault();
 });
+dialog.addEventListener('close',()=>{if(adding)sheet.focus({preventScroll:true});});
 function configure(type,at){
  if(running||dialog.open)return;
  const c=defaultPart(type);
@@ -686,10 +698,42 @@ function remove(){
  checkpoint();doc.parts=doc.parts.filter(c=>!selected.has(c.id));doc.wires=doc.wires.filter(w=>!selected.has(w.id)&&!selected.has(w.a[0])&&!selected.has(w.b[0]));
  selected.clear();setMode('select');commit();
 }
+let clipboard=null;
+function copySelection(cut){
+ const parts=doc.parts.filter(c=>selected.has(c.id));
+ if(!parts.length)return;
+ const ids=new Set(parts.map(c=>c.id));
+ clipboard=structuredClone({parts,wires:doc.wires.filter(w=>ids.has(w.a[0])&&ids.has(w.b[0])),count:0});
+ if(cut)remove();
+}
+function pasteSelection(){
+ if(!clipboard)return;
+ const offset=30*(++clipboard.count);
+ const {parts,wires}=structuredClone(clipboard);
+ const ids=new Map();
+ checkpoint();
+ for(const c of parts){
+  const id=uid();ids.set(c.id,id);c.id=id;c.x+=offset;c.y+=offset;
+ }
+ for(const w of wires){
+  w.id=uid();w.a[0]=ids.get(w.a[0]);w.b[0]=ids.get(w.b[0]);
+  w.bends=w.bends.map(([x,y])=>[x+offset,y+offset]);
+ }
+ doc.parts.push(...parts);doc.wires.push(...wires);
+ selected=new Set(ids.values());setMode('select');commit();
+}
 const boardKey=e=>!dialog.open&&!photoViewer.open&&!e.target.closest?.('input, select, textarea, button, summary');
 let spaceHeld=false;
 window.addEventListener('keydown',e=>{
+ if(adding&&!dialog.open&&!photoViewer.open&&e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.target.closest?.('input,textarea,select')){
+  e.preventDefault();if(!e.repeat)rotate();return;
+ }
  if(!boardKey(e))return;
+ if(!running&&(e.ctrlKey||e.metaKey)&&!e.altKey&&['KeyC','KeyX','KeyV'].includes(e.code)){
+  e.preventDefault();if(e.repeat)return;
+  if(e.code==='KeyV')pasteSelection();else copySelection(e.code==='KeyX');
+  return;
+ }
  if(e.code==='Space'&&running&&selected.size){
   e.preventDefault();if(!e.repeat){spaceHeld=true;operate(true);}return;
  }
@@ -745,7 +789,7 @@ $('mains').addEventListener('input',()=>{
 $('title').onchange=()=>{checkpoint();doc.title=$('title').value.trim()||'Без названия';commit();};
 $('new').onclick=()=>modal('Новая схема','<p>Начать с пустого листа?</p>','Создать',()=>replace({title:'Без названия',parts:[],wires:[]}));
 $('example').onclick=()=>modal('Пуск двигателя','<p>Открыть учебную схему с автоматом, контактором, кнопками «Пуск» и «Стоп» и цепью самоподхвата?</p>','Открыть',()=>replace(example()));
-$('help').onclick=()=>modal('Как работать со схемой','<p>Выберите компонент справа, задайте параметры и щёлкните по листу. Перетащите пунктир на листе или ручку между заголовками, чтобы изменить ширину частей листа. Для соединения щёлкайте по выводам. Щелчок по листу задаёт изгиб, щелчок по проводу создаёт узел.</p><p>Выделяйте рамкой или с Shift. R поворачивает, Delete удаляет, Ctrl+Z отменяет правку. В «Практикуме» доступны задания, прогнозы и упражнения по клеммам. В режиме «Мультиметр» нажмите на два вывода, чтобы измерить напряжение. «Журнал» показывает переключения и состояния нагрузки.</p><p>Для проверки примера запустите симуляцию, выделите SB2 и нажмите Пробел. Выделите SB1 и нажмите Пробел для остановки двигателя.</p><p>Зелёный показывает подключение к потенциалу источника, красный — соединение несовместимых потенциалов. Симулятор использует дискретную модель. Ползунок задаёт общее фазное напряжение AC. Реле напряжения измеряет AC между A1 и A2 и сразу переключает одноимённые контакты по уставкам. Для испытания теплового реле включите одноимённый контакт 95–96 в цепь катушки контактора. Пробел на тепловом реле вызывает срабатывание и сброс. Ток и нагрев не рассчитываются. В режиме запуска по S вход замыкают на потенциал A1, снятие сигнала сбрасывает цикл.</p><p><a target="_blank" rel="noopener" href="https://meganorm.ru/Data2/1/4294849/4294849486.htm">ГОСТ 2.755-87</a> · <a target="_blank" rel="noopener" href="https://www.elec.ru/files/2008/05/12/gost_2_756-76.pdf">ГОСТ 2.756-76</a> · <a target="_blank" rel="noopener" href="https://kgeu.ru/upload/iblock/0f9/23karukb04ytf709vdnbsutzythx3z97/MU-k-kursovoy-rabote_PAS-_Gilfanov.pdf">Таблица УГО КГЭУ</a> · <a target="_blank" rel="noopener" href="https://dn.ru/storage/certificates/ekf/rele/rele-pasport-rt-10.pdf">Паспорт EKF RT-10</a></p>');
+$('help').onclick=()=>modal('Как работать со схемой','<p>Выберите компонент справа, задайте параметры и щёлкните по листу. Перетащите пунктир на листе или ручку между заголовками, чтобы изменить ширину частей листа. Для соединения щёлкайте по выводам. Щелчок по листу задаёт изгиб, щелчок по проводу создаёт узел.</p><p>Выделяйте рамкой или с Shift. R поворачивает аппарат и до установки. Ctrl+C копирует выделение, Ctrl+X вырезает, Ctrl+V вставляет копию со смещением. Delete удаляет, Ctrl+Z отменяет правку. В «Практикуме» доступны задания, прогнозы и упражнения по клеммам. В режиме «Мультиметр» нажмите на два вывода, чтобы измерить напряжение. «Журнал» показывает переключения и состояния нагрузки.</p><p>Для проверки примера запустите симуляцию, выделите SB2 и нажмите Пробел. Выделите SB1 и нажмите Пробел для остановки двигателя.</p><p>Зелёный показывает подключение к потенциалу источника, красный — соединение несовместимых потенциалов. Симулятор использует дискретную модель. Ползунок задаёт общее фазное напряжение AC. Реле напряжения измеряет AC между A1 и A2 и сразу переключает одноимённые контакты по уставкам. Для испытания теплового реле включите одноимённый контакт 95–96 в цепь катушки контактора. Пробел на тепловом реле вызывает срабатывание и сброс. Ток и нагрев не рассчитываются. В режиме запуска по S вход замыкают на потенциал A1, снятие сигнала сбрасывает цикл.</p><p><a target="_blank" rel="noopener" href="https://meganorm.ru/Data2/1/4294849/4294849486.htm">ГОСТ 2.755-87</a> · <a target="_blank" rel="noopener" href="https://www.elec.ru/files/2008/05/12/gost_2_756-76.pdf">ГОСТ 2.756-76</a> · <a target="_blank" rel="noopener" href="https://kgeu.ru/upload/iblock/0f9/23karukb04ytf709vdnbsutzythx3z97/MU-k-kursovoy-rabote_PAS-_Gilfanov.pdf">Таблица УГО КГЭУ</a> · <a target="_blank" rel="noopener" href="https://dn.ru/storage/certificates/ekf/rele/rele-pasport-rt-10.pdf">Паспорт EKF RT-10</a></p>');
 $('run').onclick=()=>{run();$('run').blur();properties();};
 $('undo').onclick=()=>restore(undo,redo);
 $('redo').onclick=()=>restore(redo,undo);

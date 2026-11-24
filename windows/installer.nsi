@@ -1,4 +1,4 @@
-!define RELEASE_VERSION "1.1.1"
+!define RELEASE_VERSION "1.1.2"
 Unicode true
 ManifestDPIAware true
 !include "MUI2.nsh"
