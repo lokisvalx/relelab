@@ -25,7 +25,8 @@ const esc = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const uid = () => Math.random().toString(36).slice(2,11);
 const snap = n => Math.round(n/10)*10;
 const span = n => Array.from({length:n},(_,i)=>(i-(n-1)/2)*40);
-const tag = c => c.name.trim().toUpperCase();
+const lookalikes = {А:'A',В:'B',Е:'E',К:'K',М:'M',Н:'H',О:'O',Р:'P',С:'C',Т:'T',У:'Y',Х:'X',І:'I'};
+const tag = c => c.name.trim().toUpperCase().replace(/[АВЕКМНОРСТУХІ]/g, letter=>lookalikes[letter]);
 function ports(c) {
  const t=c.type;
  if(t==='junction') return [[0,0,'']];
@@ -160,7 +161,7 @@ function render(){
    const pinName=!sources.includes(c.type)&&label!==''?txt(x+(x<0?-7:7),y+(y<0?4:-5),label,9,x<0?'end':'start'):'';
    return '<circle class="terminal'+(selectedPin?' pending':'')+(probe>=0?' probe'+probe:'')+'" data-pin="'+i+'" cx="'+x+'" cy="'+y+'" r="'+(c.type==='junction'?5:3)+'"/>'+pinName;
   }).join('');
-  return '<g class="component" data-part="'+c.id+'" transform="translate('+c.x+' '+c.y+')" style="color:'+color+'"><g transform="rotate('+c.r+')">'+box+' rx="5" fill="'+(picked?'#e9f0ff':'transparent')+'" stroke="'+(picked?'#8cadff':'none')+'" opacity=".86"/>'+fill+'<g class="symbol">'+symbol(c,active,closed)+'</g>'+terminal+'</g>'+(!sources.includes(c.type)&&c.type!=='junction'?txt(c.r%180===0?wide+4:35,4,c.name,13,'start'):'')+'</g>';
+  return '<g class="component'+(model?.reversed.has(c.id)?' reversed':'')+'" data-part="'+c.id+'" transform="translate('+c.x+' '+c.y+')" style="color:'+color+'"><g transform="rotate('+c.r+')">'+box+' rx="5" fill="'+(picked?'#e9f0ff':'transparent')+'" stroke="'+(picked?'#8cadff':'none')+'" opacity=".86"/>'+fill+'<g class="symbol">'+symbol(c,active,closed)+'</g>'+terminal+'</g>'+(!sources.includes(c.type)&&c.type!=='junction'?txt(c.r%180===0?wide+4:35,4,c.name,13,'start'):'')+'</g>';
  }).join('')+'<g id="placement" pointer-events="none"></g>'+(pending&&cursor?'<path d="'+plain(route(point(pending),cursor,bends))+'" fill="none" stroke="#2457db" stroke-width="1.4" stroke-dasharray="5 4" pointer-events="none"/>':'')+(move?.box?'<rect x="'+move.box.x+'" y="'+move.box.y+'" width="'+move.box.w+'" height="'+move.box.h+'" fill="#2457db22" stroke="#2457db" pointer-events="none"/>':'');
  renderPlacement();
  refreshTools();
@@ -230,10 +231,14 @@ function electrical(outputs){
   if(n?.size>1)wire.set(w.id,'fault');
   else if(n?.size)wire.set(w.id,'live');
  }
- const powered=new Map(), voltages=new Map();
+ const powered=new Map(), voltages=new Map(), reversed=new Set();
  for(const c of doc.parts.filter(c=>loads.includes(c.type))){
   const a=read(c,0),b=read(c,1);
   const power=c.type==='motor'?new Set([a,b,read(c,2)]).size===3&&[a,b,read(c,2)].every(x=>/^AC L[123]$/.test(x)):compatible(a,b);
+  if(power&&c.type==='motor'){
+   const u=Number(a.slice(-1)),v=Number(b.slice(-1));
+   if((v-u+3)%3===2)reversed.add(c.id);
+  }
   const signal=c.type==='timer'&&!!a&&read(c,2)===a;
   if(c.type==='voltage'){
    const ac=power&&a.startsWith('AC ')&&b.startsWith('AC ');
@@ -247,7 +252,7 @@ function electrical(outputs){
   if(power)powered.set(c.id,{signal});
   if(power&&(!['timer','pulse'].includes(c.type)||outputs.has(tag(c))))active.add(c.id);
  }
- return {active,closed,wire,powered,voltages,terminalState,fault:conflicts.map(n=>[...n].map(v=>v.replace(/^AC /,'')).join(' ↔ ')).join(' · ')};
+ return {active,closed,wire,powered,voltages,reversed,terminalState,fault:conflicts.map(n=>[...n].map(v=>v.replace(/^AC /,'')).join(' ↔ ')).join(' · ')};
 }
 function compatible(a,b){
  if(!a||!b||a===b)return false;
@@ -290,7 +295,7 @@ function compute(now,quiet=false){
  if(quiet)return state;
  if(running)logChanges(model,state,now);
  model=state;
- const visual=JSON.stringify([[...state.active],[...state.closed],[...state.wire],state.fault,state.unstable,[...state.voltages]]);
+ const visual=JSON.stringify([[...state.active],[...state.closed],[...state.wire],state.fault,state.unstable,[...state.voltages],[...state.reversed]]);
  if(visual!==lastVisual){lastVisual=visual;render();refreshDeviceStatus();}
  else if(mode==='meter')refreshMeter();
  const ring=!state.fault&&doc.parts.some(c=>c.type==='bell'&&state.active.has(c.id));
@@ -681,7 +686,7 @@ function remove(){
  checkpoint();doc.parts=doc.parts.filter(c=>!selected.has(c.id));doc.wires=doc.wires.filter(w=>!selected.has(w.id)&&!selected.has(w.a[0])&&!selected.has(w.b[0]));
  selected.clear();setMode('select');commit();
 }
-const boardKey=e=>!dialog.open&&!photoViewer.open&&!$('photoDialog').open&&!e.target.closest?.('input, select, textarea, button, summary');
+const boardKey=e=>!dialog.open&&!photoViewer.open&&!e.target.closest?.('input, select, textarea, button, summary');
 let spaceHeld=false;
 window.addEventListener('keydown',e=>{
  if(!boardKey(e))return;

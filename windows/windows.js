@@ -70,7 +70,7 @@ $('import').onclick=openNative;
 $('saveScheme').onclick=saveNative(false);
 $('saveSchemeAs').onclick=saveNative(true);
 window.addEventListener('keydown',e=>{
- if(!e.ctrlKey||e.altKey||e.repeat||dialog.open||photoViewer.open||$('photoDialog').open)return;
+ if(!e.ctrlKey||e.altKey||e.repeat||dialog.open||photoViewer.open)return;
  if(e.code==='KeyO'){e.preventDefault();openNative();}
  if(e.code==='KeyS'){e.preventDefault();saveNative(e.shiftKey)();}
 });
