@@ -55,7 +55,7 @@ function localPorts(c) {
 function symbol(c, active=false, closed=false) {
  const t=c.type, pins=ports(c);
  if(t==='junction') return '<circle r="3.6" fill="currentColor"/>';
- if(sources.includes(t)) return pins.map(([x,y,n])=>'<g transform="translate('+x+' 0)">'+path('M0 20V-7 M-6 0L0 -7L6 0')+txt(0,-14,n,12)+'</g>').join('');
+ if(sources.includes(t)) return pins.map(([x,y,n])=>'<g transform="translate('+x+' 0)">'+path('M0 20V-7 M-6 0L0 -7L6 0')+'<g transform="translate(0 -18) rotate('+(-c.r)+')">'+txt(0,4,n,12)+'</g>'+'</g>').join('');
  if(t==='motor') return pins.map(([x,y],i)=>path('M'+x+' '+y+'V-16H'+(i-1)*12+'V'+(i===1?-19:-14))).join('')+circle(0,2,21)+(active?'<g transform="translate(0 2)"><g class="motorRotor">'+path('M0 -13A13 13 0 0 1 13 0L10 -3 M0 13A13 13 0 0 1 -13 0L-10 3')+'</g></g>'+txt(0,6,'M',11):txt(0,4,'M',16)+txt(0,16,'3~',10));
  if(t==='lamp') return path('M0 -30V-15 M0 15V30 M-10 -10L10 10 M-10 10L10 -10')+circle(0,0,15);
  if(t==='bell') return path('M0 -30V-14 M-15 8H15 M-13 8V1A13 13 0 0 1 13 1V8 M0 8V14 M0 14V30')+circle(0,12,2);
