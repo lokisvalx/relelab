@@ -234,6 +234,15 @@ func (d *desktop) api(action string, r *http.Request) (reply, error) {
 }
 
 func main() {
+	// The installer uses this mutex to avoid replacing a running executable.
+	mutex, err := windows.CreateMutex(nil, false, winString("Local\\ReleLabRunning"))
+	if mutex != 0 {
+		defer windows.CloseHandle(mutex)
+	}
+	if err != nil && !errors.Is(err, windows.ERROR_ALREADY_EXISTS) {
+		alert(err.Error())
+		return
+	}
 	if !runtimeInstalled() {
 		alert("Установите Microsoft Edge WebView2 Runtime и снова запустите РелеЛаб.")
 		return
@@ -281,7 +290,7 @@ func main() {
 			http.NotFound(w, r)
 			return
 		}
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")

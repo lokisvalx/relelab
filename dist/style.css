@@ -54,3 +54,22 @@
 .faculty img{display:block;width:38px;height:38px;flex-shrink:0}
 @media(max-width:1170px){.faculty span{display:none}}
 @media(max-width:850px){.faculty{padding-left:0;border-left:0}.faculty img{width:30px;height:30px}}
+header{overflow-x:auto}
+#photoDialog{width:min(1130px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.photoActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+#photoStatus{color:#344c71;min-height:1.3em;margin:9px 0}
+.photoLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(205px,290px);gap:12px}
+#photoViewport{overflow:auto;min-height:170px;max-height:60dvh;background:#eef2f8;border:1px solid #dce4f0;border-radius:8px}
+#photoCanvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.photoSide{max-height:60dvh;overflow:auto}
+.photoSide p{margin:0 0 8px;color:#526482;font-size:13px}
+#photoRegions,#photoNets{display:grid;gap:4px}
+#photoRegions button{text-align:left;white-space:normal;padding:5px 8px}
+#photoRegions button[aria-pressed=true]{border-color:#5990f2;background:#edf3ff}
+#photoSettings,#photoWireSettings{border-top:1px solid #e3e8f0;margin:10px 0;padding-top:8px}
+#photoSettings .fields{margin:0 0 8px}
+#photoWireSettings label{margin-bottom:6px}
+#photoNets label{display:flex;flex-direction:row;align-items:start}
+.photoBottom{justify-content:flex-end}
+#changesDownload{display:block;text-align:center;margin-top:4px;font-size:12px}
+@media(max-width:660px){.photoLayout{grid-template-columns:minmax(0,1fr)}#photoViewport{max-height:44dvh}.photoSide{max-height:none}}

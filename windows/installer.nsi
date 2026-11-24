@@ -1,3 +1,4 @@
+!define RELEASE_VERSION "1.1.0"
 Unicode true
 ManifestDPIAware true
 !include "MUI2.nsh"
@@ -10,10 +11,10 @@ InstallDir "$LOCALAPPDATA\Programs\ReleLab"
 InstallDirRegKey HKCU "Software\ReleLab" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-VIProductVersion "1.0.1.0"
+VIProductVersion "${RELEASE_VERSION}.0"
 VIAddVersionKey /LANG=1049 "ProductName" "РелеЛаб"
 VIAddVersionKey /LANG=1049 "FileDescription" "Установщик РелеЛаб для Windows"
-VIAddVersionKey /LANG=1049 "FileVersion" "1.0.1"
+VIAddVersionKey /LANG=1049 "FileVersion" "${RELEASE_VERSION}"
 VIAddVersionKey /LANG=1049 "LegalCopyright" "РелеЛаб"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\ReleLab.exe"
@@ -27,6 +28,18 @@ VIAddVersionKey /LANG=1049 "LegalCopyright" "РелеЛаб"
 !insertmacro MUI_LANGUAGE "Russian"
 
 Function .onInit
+ System::Call 'kernel32::OpenMutexW(i 1048576, i 0, w "Local\ReleLabRunning") p .r0'
+ ${If} $0 != 0
+  System::Call 'kernel32::CloseHandle(p r0)'
+  MessageBox MB_ICONSTOP "Закройте все окна РелеЛаб перед обновлением."
+  Abort
+ ${EndIf}
+ SetRegView 64
+ ReadRegStr $0 HKCU "Software\ReleLab" "InstallDir"
+ ${If} $0 != ""
+  StrCpy $INSTDIR $0
+ ${EndIf}
+
  ${IfNot} ${RunningX64}
   MessageBox MB_ICONSTOP "Установщик рассчитан на 64-разрядную Windows."
   Abort
@@ -83,7 +96,7 @@ Section
  CreateShortCut "$SMPROGRAMS\РелеЛаб\РелеЛаб.lnk" "$INSTDIR\ReleLab.exe"
  WriteRegStr HKCU "Software\ReleLab" "InstallDir" "$INSTDIR"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "DisplayName" "РелеЛаб"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "DisplayVersion" "1.0.1"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "DisplayVersion" "${RELEASE_VERSION}"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "DisplayIcon" "$INSTDIR\ReleLab.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReleLab" "NoModify" 1

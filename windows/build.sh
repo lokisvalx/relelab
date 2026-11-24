@@ -6,8 +6,8 @@ build_root="$(mktemp -d)"
 trap 'rm -rf "$build_root"' EXIT
 cp "$source_root"/{main.go,fileio.go,go.mod,go.sum,installer.nsi,THIRD-PARTY.txt} "$build_root/"
 mkdir -p "$build_root/web"
-cp "$site_root"/dist/{index.html,style.css,app.js,edu.js,faculty-emblem.svg} "$build_root/web/"
-cp -R "$site_root/dist/photos" "$build_root/web/"
+cp "$site_root"/dist/{index.html,style.css,app.js,edu.js,faculty-emblem.svg,photo-trace.js,photo-import.js} "$build_root/web/"
+cp -R "$site_root/dist/photos" "$site_root/dist/ocr" "$build_root/web/"
 cp "$source_root/windows.js" "$build_root/web/"
 cd "$build_root"
 python3 - <<'PY'
@@ -16,6 +16,9 @@ import re
 index = Path("web/index.html")
 page = index.read_text()
 page = re.sub(r'<a id="windowsDownload"[^>]*>.*?</a>', '', page)
+page = re.sub(r'<a id="changesDownload"[^>]*>.*?</a>', '', page)
+version = re.search(r'^!define RELEASE_VERSION "([^"]+)"', Path("installer.nsi").read_text(), re.M)[1]
+page = page.replace('<button id="example">', '<button id="desktopUpdates">Обновления · '+version+'</button><button id="example">')
 page = page.replace('<script defer src="app.js"></script>', '<script defer src="app.js"></script><script defer src="windows.js"></script>')
 page = page.replace('<button id="export">Скачать</button>', '<button id="saveScheme" title="Ctrl+S">Сохранить</button><button id="saveSchemeAs" title="Ctrl+Shift+S">Сохранить как</button><button id="export" hidden>Скачать</button>')
 page = page.replace('<button id="import">', '<button id="import" title="Ctrl+O">')

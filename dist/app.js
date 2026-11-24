@@ -681,7 +681,7 @@ function remove(){
  checkpoint();doc.parts=doc.parts.filter(c=>!selected.has(c.id));doc.wires=doc.wires.filter(w=>!selected.has(w.id)&&!selected.has(w.a[0])&&!selected.has(w.b[0]));
  selected.clear();setMode('select');commit();
 }
-const boardKey=e=>!dialog.open&&!photoViewer.open&&!e.target.closest?.('input, select, textarea, button, summary');
+const boardKey=e=>!dialog.open&&!photoViewer.open&&!$('photoDialog').open&&!e.target.closest?.('input, select, textarea, button, summary');
 let spaceHeld=false;
 window.addEventListener('keydown',e=>{
  if(!boardKey(e))return;

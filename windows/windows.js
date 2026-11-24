@@ -70,7 +70,7 @@ $('import').onclick=openNative;
 $('saveScheme').onclick=saveNative(false);
 $('saveSchemeAs').onclick=saveNative(true);
 window.addEventListener('keydown',e=>{
- if(!e.ctrlKey||e.altKey||e.repeat||dialog.open||photoViewer.open)return;
+ if(!e.ctrlKey||e.altKey||e.repeat||dialog.open||photoViewer.open||$('photoDialog').open)return;
  if(e.code==='KeyO'){e.preventDefault();openNative();}
  if(e.code==='KeyS'){e.preventDefault();saveNative(e.shiftKey)();}
 });
@@ -80,6 +80,11 @@ document.addEventListener('click',e=>{
  e.preventDefault();
  nativeRequest('external',{url:link.href}).catch(error=>window.alert(error.message));
 });
+$('desktopUpdates').onclick=()=>{
+ modal('Обновление РелеЛаб','<p>На странице РелеЛаб скачайте актуальный установщик Windows. Сохраните схему, закройте приложение и запустите новый установщик поверх текущей версии.</p>','Открыть страницу',()=>{
+  nativeRequest('external',{url:'https://rele-lab.hopefulkayak4.chatgpt.site/'}).catch(error=>window.alert(error.message));
+ });
+};
 nativeButtons.forEach(button=>{button.disabled=true;});
 nativeRequest('start').then(result=>{
  if(result.data)loadNative(result);
