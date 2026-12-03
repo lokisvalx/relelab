@@ -1,0 +1,39 @@
+name: Сборка Windows
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Windows x64 installer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить исходники
+        uses: actions/checkout@v4
+
+      - name: Установить Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: windows/go.mod
+
+      - name: Установить NSIS и инструменты сборки
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends nsis curl python3
+
+      - name: Собрать установщик
+        run: bash windows/build.sh
+
+      - name: Сохранить установщик как артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: relelab-windows-x64
+          path: dist/downloads/ReleLab-Setup-x64.exe
+          if-no-files-found: error
+          retention-days: 14
