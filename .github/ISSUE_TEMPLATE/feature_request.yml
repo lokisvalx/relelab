@@ -1,0 +1,23 @@
+name: Предложить улучшение
+description: Предложите функцию или изменение для РелеЛаб.
+title: "[Идея] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу нужно решить?
+      description: Опишите учебный или рабочий сценарий.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Какое решение вы предлагаете?
+      description: Можно добавить примеры или набросок интерфейса.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Какие варианты вы рассматривали?
+      render: markdown

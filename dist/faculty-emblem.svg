@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 268">
+  <defs>
+    <linearGradient id="faculty-colors" x1="0" y1="0" x2="270" y2="40" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#712448"/>
+      <stop offset=".4" stop-color="#174984"/>
+      <stop offset=".64" stop-color="#006aa6"/>
+      <stop offset="1" stop-color="#00a9d3"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#faculty-colors)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M158 28 154 10H114l-5 24-29 12-24-13-23 24 13 24-11 28-25 6v39l25 6 11 28-12 22 24 25 25-24 25-36c-18-12-27-26-26-44 1-24 17-42 41-48"/>
+    <path d="m112 241 4 17h39l5-24 29-12 23 13 24-25-13-23 11-28 25-6v-39l-25-6-11-28 14-23-24-24-25 23-26 37c19 11 28 27 27 45-1 23-18 42-42 48"/>
+  </g>
+</svg>

@@ -1,0 +1,45 @@
+name: Сообщить об ошибке
+description: Опишите проблему, чтобы её можно было воспроизвести.
+title: "[Ошибка] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Перед отправкой убедитесь, что в описании нет личных данных или секретов.
+  - type: input
+    id: version
+    attributes:
+      label: Версия РелеЛаб
+      placeholder: Например, 1.1.3 или commit SHA
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Среда
+      description: Windows и версия ОС или браузер и его версия.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как повторить ошибку
+      description: Перечислите действия и приложите минимальную схему или скриншот, если это помогает.
+      placeholder: |
+        1. Откройте пример схемы.
+        2. Запустите симуляцию.
+        3. Нажмите ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактическое поведение
+    validations:
+      required: true
