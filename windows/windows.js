@@ -3,6 +3,7 @@ let nativeFile=null, draftTimer=0, fileBusy=false, fileReady=false, savedSnapsho
 const nativeStatus=$('saved');
 const nativeButtons=[$('import'),$('saveScheme'),$('saveSchemeAs')];
 function showFileStatus(message){
+ if(!nativeStatus)return;
  nativeStatus.textContent=message;
  nativeStatus.title=message;
 }
@@ -32,27 +33,21 @@ function nativeFileOperation(action){
  return async ()=>{
   if(fileBusy||!fileReady)return;
   fileBusy=true;
-  nativeButtons.forEach(button=>{button.disabled=true;});
+  nativeButtons.forEach(button=>{if(button)button.disabled=true;});
   try{await action();}
   catch(error){window.alert(error.message);}
   finally{
    fileBusy=false;
-   nativeButtons.forEach(button=>{button.disabled=false;});
+   nativeButtons.forEach(button=>{if(button)button.disabled=false;});
   }
  };
 }
 function loadNative(result){
  const loaded=validate(result.data);
  if(!loaded)throw Error('Формат файла не распознан. Выберите схему РелеЛаб.');
- replace(loaded);undo=[];redo=[];render();
- nativeFile=result.id?{id:result.id,name:result.name}:null;
- savedSnapshot=nativeFile?JSON.stringify(doc):'';
- if(nativeFile)showFileStatus(nativeFile.name+' · открыт');
- else showFileStatus('Черновик восстановлен');
+ openDocumentTab(loaded, result.name || loaded.title, result);
 }
 const openNative=nativeFileOperation(async()=>{
- if(nativeFile&&JSON.stringify(doc)!==savedSnapshot&&!window.confirm('В открытом файле есть несохранённые изменения. Открыть другую схему?'))return;
- if(!nativeFile&&JSON.stringify(doc)!==savedSnapshot&&undo.length&&!window.confirm('Текущая схема ещё не сохранена в файл. Открыть другую схему?'))return;
  const result=await nativeRequest('open');
  if(!result.cancelled)loadNative(result);
 });
@@ -63,12 +58,23 @@ function saveNative(saveAs){
   if(result.cancelled)return;
   nativeFile={id:result.id,name:result.name};
   savedSnapshot=snapshot;
+  doc.title=result.name;
+  const current=documents.find(item=>item.id===activeDocumentId);
+  if(current){
+   current.title=result.name;
+   current.doc.title=result.name;
+   current.nativeFile={id:result.id,name:result.name};
+  }
   showFileStatus(result.name+(snapshot===JSON.stringify(doc)?' · сохранено':' · есть изменения'));
+  renderDocumentTabs();
  });
 }
-$('import').onclick=openNative;
-$('saveScheme').onclick=saveNative(false);
-$('saveSchemeAs').onclick=saveNative(true);
+if($('import'))$('import').onclick=openNative;
+if($('saveScheme'))$('saveScheme').onclick=saveNative(false);
+if($('saveSchemeAs'))$('saveSchemeAs').onclick=saveNative(true);
+document.querySelector('[aria-label="Свернуть"]')?.addEventListener('click',()=>nativeRequest('window',{action:'minimize'}));
+document.querySelector('[aria-label="Развернуть"]')?.addEventListener('click',()=>nativeRequest('window',{action:'toggle-maximize'}));
+document.querySelector('[aria-label="Закрыть"]')?.addEventListener('click',()=>nativeRequest('window',{action:'close'}));
 window.addEventListener('keydown',e=>{
  if(!e.ctrlKey||e.altKey||e.repeat||dialog.open||photoViewer.open)return;
  if(e.code==='KeyO'){e.preventDefault();openNative();}
@@ -80,16 +86,16 @@ document.addEventListener('click',e=>{
  e.preventDefault();
  nativeRequest('external',{url:link.href}).catch(error=>window.alert(error.message));
 });
-$('desktopUpdates').onclick=()=>{
+if($('desktopUpdates'))$('desktopUpdates').onclick=()=>{
  modal('Обновление РелеЛаб','<p>На странице РелеЛаб скачайте актуальный установщик Windows. Сохраните схему, закройте приложение и запустите новый установщик поверх текущей версии.</p>','Открыть страницу',()=>{
   nativeRequest('external',{url:'https://rele-lab.hopefulkayak4.chatgpt.site/'}).catch(error=>window.alert(error.message));
  });
 };
-nativeButtons.forEach(button=>{button.disabled=true;});
+nativeButtons.forEach(button=>{if(button)button.disabled=true;});
 nativeRequest('start').then(result=>{
  if(result.data)loadNative(result);
 }).catch(error=>window.alert(error.message)).finally(()=>{
  fileReady=true;
- nativeButtons.forEach(button=>{button.disabled=false;});
+ nativeButtons.forEach(button=>{if(button)button.disabled=false;});
  if(!nativeFile)showFileStatus('Черновик · без файла');
 });

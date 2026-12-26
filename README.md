@@ -25,7 +25,7 @@ windows/    оболочка Windows, скрипт сборки и устано�
 .github/    шаблоны GitHub и сборка Windows в GitHub Actions
 ```
 
-`dist/app.js`, `dist/edu.js`, `dist/style.css` и `dist/index.html` — редактируемые исходники веб-части. Отдельного шага сборки фронтенда сейчас нет.
+`dist/js/app.js`, `dist/js/ugo.js`, `dist/css/style.css` и `dist/index.html` — редактируемые исходники веб-части. Отдельного шага сборки фронтенда сейчас нет.
 
 ## Запуск веб-версии
 

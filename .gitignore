@@ -3,6 +3,12 @@
 Thumbs.db
 *.swp
 *.swo
+.idea/
+.artifacts/
+
+# Python
+__pycache__/
+*.py[cod]
 
 # Сборочные файлы Windows (установщик для сайта в dist/downloads отслеживается Git)
 windows/ReleLab.exe
@@ -11,5 +17,6 @@ windows/MicrosoftEdgeWebview2Setup.exe
 windows/*.nsi.log
 windows/*.nsi.tmp
 
-# Временные файлы
+# Временные файлы и бэкапы
 *.tmp
+*.bak
